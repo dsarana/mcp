@@ -22,7 +22,13 @@
         "ms-python.debugpy",
         "ms-toolsai.jupyter",
         "redhat.vscode-yaml",
-        "ms-azuretools.vscode-docker"
+        "ms-azuretools.vscode-docker",
+        "saoudrizwan.claude-dev",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "dbtlabsinc.dbt",
+        "innoverio.vscode-dbt-power-user",
+        "alexcvzz.vscode-sqlite"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/workspaces/sample-workflow/servicenow-mcp/.venv/bin/python",
@@ -31,9 +37,9 @@
     }
   },
 
-  "postCreateCommand": "bash .devcontainer/setup.sh",
-  "postStartCommand": "cd /workspaces/sample-workflow/servicenow-mcp && [ -d .venv ] && (.venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -e . && .venv/bin/pip install -q python-dotenv boto3 flask flask-cors bcrypt) || (python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -e . && .venv/bin/pip install -q python-dotenv boto3 flask flask-cors bcrypt)",
-  "postAttachCommand": "cd /workspaces/sample-workflow/servicenow-mcp && source .venv/bin/activate",
+  "postCreateCommand": "bash .devcontainer/setup.sh && bash .devcontainer/ensure-dependencies.sh",
+  "postStartCommand": "bash .devcontainer/ensure-dependencies.sh && cd /workspaces/sample-workflow/servicenow-mcp && [ -d .venv ] && (.venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -e . && .venv/bin/pip install -q python-dotenv boto3 flask flask-cors bcrypt) || (python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -e . && .venv/bin/pip install -q python-dotenv boto3 flask flask-cors bcrypt)",
+  "postAttachCommand": "bash .devcontainer/ensure-dependencies.sh && cd /workspaces/sample-workflow/servicenow-mcp && source .venv/bin/activate",
   
   "remoteEnv": {
     "SERVICENOW_INSTANCE_URL": "${localEnv:SERVICENOW_INSTANCE_URL}",
@@ -44,7 +50,8 @@
     "AWS_DEFAULT_REGION": "us-east-1",
     "AWS_ACCESS_KEY_ID": "${localEnv:AWS_ACCESS_KEY_ID}",
     "AWS_SECRET_ACCESS_KEY": "${localEnv:AWS_SECRET_ACCESS_KEY}",
-    "FASTMCP_LOG_LEVEL": "INFO"
+    "FASTMCP_LOG_LEVEL": "INFO",
+    "MAGIC_API_KEY": "${localEnv:MAGIC_API_KEY}"
   },
 
   "mounts": [

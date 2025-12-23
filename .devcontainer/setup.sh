@@ -192,6 +192,36 @@ if [ -d "/workspaces/sample-workflow/ag-ui" ]; then
     source .venv/bin/activate
 fi
 
+# Install magic-mcp dependencies if directory exists
+if [ -d "/workspaces/sample-workflow/magic-mcp" ]; then
+    echo "📦 Installing magic-mcp dependencies..."
+    cd /workspaces/sample-workflow/magic-mcp
+    npm install || true
+    npm run build || echo "⚠️  magic-mcp build completed with warnings"
+    cd /workspaces/sample-workflow/servicenow-mcp
+    source .venv/bin/activate
+fi
+
+# Install dbt (data build tool)
+echo "📦 Installing dbt Fusion Engine..."
+curl -fsSL https://public.cdn.getdbt.com/fs/install/install.sh | sh -s -- --update || true
+echo "✅ dbt installed: $(~/.local/bin/dbt --version 2>/dev/null || echo 'not found')"
+
+# Add dbt to PATH in bashrc if not already there
+if ! grep -q '.local/bin' ~/.bashrc 2>/dev/null; then
+    echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+fi
+
+# Install 21st-dev CLI globally for Cline integration
+echo "📦 Installing 21st-dev CLI for Cline..."
+npm install -g @21st-dev/cli@latest || true
+
+# Configure Cline with magic-mcp if API key is available
+if [ -n "$MAGIC_API_KEY" ]; then
+    echo "🔧 Configuring Cline with magic-mcp..."
+    npx -y @21st-dev/cli@latest install cline --api-key "$MAGIC_API_KEY" --skip-restart || true
+fi
+
 # Run verification
 echo "🔍 Running installation verification..."
 echo ""

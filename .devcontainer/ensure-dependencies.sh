@@ -1,13 +1,19 @@
 #!/bin/bash
 # Script to ensure all ServiceNow MCP dependencies are installed
 # This can be run manually or automatically on codespace start
+# Call this script in: postCreateCommand, postStartCommand, postAttachCommand
+# Usage: bash .devcontainer/ensure-dependencies.sh
 
 set -e
 
 VENV_PATH="/workspaces/sample-workflow/servicenow-mcp/.venv"
 PROJECT_PATH="/workspaces/sample-workflow/servicenow-mcp"
 
+echo ""
+echo "════════════════════════════════════════════════════════════════"
 echo "🔍 Checking ServiceNow MCP dependencies..."
+echo "════════════════════════════════════════════════════════════════"
+echo ""
 
 # Check if virtual environment exists
 if [ ! -d "$VENV_PATH" ]; then
@@ -80,6 +86,43 @@ else
     echo "✅ SQLite3: $(sqlite3 --version | head -c 20)"
 fi
 
+# Verify magic-mcp dependencies
+echo "🔍 Verifying magic-mcp dependencies..."
+if [ -d "/workspaces/sample-workflow/magic-mcp" ]; then
+    if [ -d "/workspaces/sample-workflow/magic-mcp/node_modules" ]; then
+        echo "✅ magic-mcp: node_modules installed"
+    else
+        echo "⚠️  magic-mcp: node_modules missing, installing..."
+        cd /workspaces/sample-workflow/magic-mcp
+        npm install || true
+        cd "$PROJECT_PATH"
+    fi
+else
+    echo "ℹ️  magic-mcp directory not found"
+fi
+
+# Verify 21st-dev CLI
+if command -v npx &> /dev/null; then
+    echo "✅ npx available for @21st-dev/cli"
+else
+    echo "❌ npx not found"
+fi
+
+# Verify dbt
+if [ -f "$HOME/.local/bin/dbt" ]; then
+    echo "✅ dbt: $($HOME/.local/bin/dbt --version 2>/dev/null || echo 'installed')"
+else
+    echo "⚠️  dbt not found, installing..."
+    curl -fsSL https://public.cdn.getdbt.com/fs/install/install.sh | sh -s -- --update || true
+fi
+
+# Verify MAGIC_API_KEY
+if [ -n "$MAGIC_API_KEY" ]; then
+    echo "✅ MAGIC_API_KEY: configured"
+else
+    echo "⚠️  MAGIC_API_KEY: not set (add to GitHub Codespaces secrets)"
+fi
+
 echo ""
 echo "📋 Installed packages:"
 pip list | grep -E "(mcp|requests|pydantic|dotenv|starlette|uvicorn|httpx|PyYAML|bcrypt|Flask)" || true
@@ -89,7 +132,16 @@ echo "📋 Database files:"
 if [ -f "$PROJECT_PATH/web_ui/auth.db" ]; then
     echo "✅ Authentication database: $PROJECT_PATH/web_ui/auth.db"
 else
-    echo "ℹ️  Authentication database will be created on first run"
+    echo "ℹ️  Initializing authentication database..."
+    # Initialize the database with default users
+    cd "$PROJECT_PATH"
+    python3 -c "
+import sys
+sys.path.insert(0, 'web_ui')
+import database
+database.init_db()
+print('Database initialized successfully')
+" || echo "⚠️  Database will be created on first web UI run"
 fi
 
 echo ""
